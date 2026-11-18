@@ -14,6 +14,10 @@ locked deck (.apkg.enc) in the same folder, whatever its name.
 {updated} in page.md becomes the date the deck was built, read from the deck's file name
 (..._43cards_2026-10-26.apkg.enc -> 26 October 2026), so it changes by itself with each new deck.
 
+A folder with more than one locked deck says which one each time, by part of its file name:
+{download:85cards} and {updated:85cards} use the one deck whose name has "85cards" in it. Each
+{download...} gets its own link; the password box opens under the link clicked.
+
 Pages are found one to three folders down (eastern-central-arrernte/page.md,
 eastern-central-arrernte/unpublished/pronunciation/page.md). A page in or under a folder named
 "unpublished" is for the deck owner only: nothing links to it, and it asks search engines not to
@@ -90,22 +94,26 @@ FORM = """<form id="unlock" hidden>
 SCRIPT = """<script>
 // The deck is locked (PBKDF2-SHA256 -> AES-256-GCM, made by the Arrernte project's
 // scripts/encrypt_deck.py): "ECA1" | iterations (4 bytes) | salt (16) | iv (12) | ciphertext.
-// Unlocked here, in the browser.
-const link = document.getElementById("get-deck");
+// Unlocked here, in the browser. With more than one deck on the page, the password box moves
+// under the link clicked and unlocks that link's deck.
+const links = document.querySelectorAll(".get-deck");
 const form = document.getElementById("unlock");
 const msg = document.getElementById("msg");
-link.addEventListener("click", e => {
+let file = links[0].dataset.file;
+links.forEach(link => link.addEventListener("click", e => {
   e.preventDefault();
+  if (link.dataset.file !== file) msg.textContent = "";
+  file = link.dataset.file;
+  link.closest("p").after(form);
   form.hidden = false;
   document.getElementById("pw").focus();
-});
+}));
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const button = form.querySelector("button");
   button.disabled = true;
   msg.textContent = "Unlocking...";
   try {
-    const file = link.dataset.file;
     const res = await fetch(file, { cache: "no-store" });
     if (!res.ok) throw new Error("download");
     const blob = new Uint8Array(await res.arrayBuffer());
@@ -152,12 +160,20 @@ MONTHS = ("January February March April May June July August September October N
           "December").split()
 
 
-def deck_date(folder):
+def locked_deck(folder, part=""):
+    """The folder's one locked deck, or the one whose file name has `part` in it."""
+    decks = [d for d in sorted(glob.glob(os.path.join(folder, "*.apkg.enc"))) if part in os.path.basename(d)]
+    if len(decks) != 1:
+        which = f' with "{part}" in its name' if part else ""
+        sys.exit(f"{folder}: needs exactly one locked deck (.apkg.enc){which}, found {len(decks)}")
+    return decks[0]
+
+
+def deck_date(folder, part=""):
     """The build date in the name of the folder's locked deck, written out: 26 October 2026."""
-    decks = glob.glob(os.path.join(folder, "*.apkg.enc"))
-    m = re.search(r"_(\d{4})-(\d{2})-(\d{2})(?:_\d+)?(?:_unpublished)?\.apkg\.enc$", decks[0]) if len(decks) == 1 else None
+    m = re.search(r"_(\d{4})-(\d{2})-(\d{2})(?:_\d+)?(?:_unpublished)?\.apkg\.enc$", locked_deck(folder, part))
     if not m:
-        sys.exit(f"{folder}: {{updated}} needs one locked deck with a date in its name")
+        sys.exit(f"{folder}: {{updated}} needs a locked deck with a date in its name")
     y, mo, d = (int(x) for x in m.groups())
     return f"{d} {MONTHS[mo - 1]} {y}"
 
@@ -170,22 +186,20 @@ def build(md_path):
     if not title:
         sys.exit(f"{md_path}: the page needs a # heading on its first line")
     title = re.sub(r"[*_`]", "", title.group(1)).strip()
-    if "{updated}" in text:
-        text = text.replace("{updated}", deck_date(folder))
+    text = re.sub(r"\{updated(?::([^}]*))?\}", lambda m: deck_date(folder, m.group(1) or ""), text)
     body = markdown.markdown(text)
     script = ""
-    if "{download}" in body:
-        decks = sorted(glob.glob(os.path.join(folder, "*.apkg.enc")))
-        if len(decks) != 1:
-            sys.exit(f"{folder}: needs exactly one locked deck (.apkg.enc), found {len(decks)}")
-        name = html.escape(os.path.basename(decks[0]))
-        link = (f'<b><a href="#" id="get-deck" data-file="{name}">Download the deck (.apkg)</a></b>')
-        para = re.search(r"<p>([^\n]*?)\{download\}([^\n]*?)</p>", body)
+    while True:
+        para = re.search(r"<p>([^\n]*?)\{download(?::([^}]*))?\}([^\n]*?)</p>", body)
         if not para:
-            sys.exit(f"{md_path}: put {{download}} on a line of its own")
-        body = (body[:para.start()] + f'<p class="download">{para.group(1)}{link}{para.group(2)}</p>\n'
-                + FORM + body[para.end():])
+            break
+        name = html.escape(os.path.basename(locked_deck(folder, para.group(2) or "")))
+        link = (f'<b><a href="#" class="get-deck" data-file="{name}">Download the deck (.apkg)</a></b>')
+        body = (body[:para.start()] + f'<p class="download">{para.group(1)}{link}{para.group(3)}</p>\n'
+                + ("" if script else FORM) + body[para.end():])
         script = SCRIPT
+    if "{download" in body:
+        sys.exit(f"{md_path}: put {{download}} on a line of its own")
     out = os.path.join(folder, "index.html")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         robots = ('\n<meta name="robots" content="noindex, nofollow">'

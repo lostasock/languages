@@ -46,7 +46,7 @@
 <main>
 <h1>Eastern and Central Arrernte flashcards</h1>
 <p>Hi, thanks for helping test out this flashcard deck!</p>
-<p class="download"><b><a href="#" id="get-deck" data-file="Eastern_and_Central_Arrernte_249cards_2026-11-13.apkg.enc">Download the deck (.apkg)</a></b> <em>(password protected)</em></p>
+<p class="download"><b><a href="#" class="get-deck" data-file="Eastern_and_Central_Arrernte_249cards_2026-11-13.apkg.enc">Download the deck (.apkg)</a></b> <em>(password protected)</em></p>
 <form id="unlock" hidden>
   <label for="pw">Password</label>
   <input id="pw" type="password" autocomplete="current-password" required>
@@ -91,22 +91,26 @@
 <script>
 // The deck is locked (PBKDF2-SHA256 -> AES-256-GCM, made by the Arrernte project's
 // scripts/encrypt_deck.py): "ECA1" | iterations (4 bytes) | salt (16) | iv (12) | ciphertext.
-// Unlocked here, in the browser.
-const link = document.getElementById("get-deck");
+// Unlocked here, in the browser. With more than one deck on the page, the password box moves
+// under the link clicked and unlocks that link's deck.
+const links = document.querySelectorAll(".get-deck");
 const form = document.getElementById("unlock");
 const msg = document.getElementById("msg");
-link.addEventListener("click", e => {
+let file = links[0].dataset.file;
+links.forEach(link => link.addEventListener("click", e => {
   e.preventDefault();
+  if (link.dataset.file !== file) msg.textContent = "";
+  file = link.dataset.file;
+  link.closest("p").after(form);
   form.hidden = false;
   document.getElementById("pw").focus();
-});
+}));
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const button = form.querySelector("button");
   button.disabled = true;
   msg.textContent = "Unlocking...";
   try {
-    const file = link.dataset.file;
     const res = await fetch(file, { cache: "no-store" });
     if (!res.ok) throw new Error("download");
     const blob = new Uint8Array(await res.arrayBuffer());

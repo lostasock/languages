@@ -46,8 +46,9 @@
 <body>
 <main>
 <h1>Eastern and Central Arrernte pronunciation: unpublished</h1>
-<p>A separate deck for Arrernte sounds: one new sound a card, most-used first, each with a word and its recording.</p>
-<p class="download"><b><a href="#" id="get-deck" data-file="Eastern_and_Central_Arrernte_pronunciation_87cards_2026-11-04_2.apkg.enc">Download the deck (.apkg)</a></b> <em>(password protected)</em></p>
+<p>A separate deck for Arrernte sounds: one new sound a card, most-used first, each with a word and its recording. There are two versions of it.</p>
+<h2>Without notes</h2>
+<p class="download"><b><a href="#" class="get-deck" data-file="Eastern_and_Central_Arrernte_pronunciation_87cards_2026-11-04_2.apkg.enc">Download the deck (.apkg)</a></b> <em>(password protected)</em></p>
 <form id="unlock" hidden>
   <label for="pw">Password</label>
   <input id="pw" type="password" autocomplete="current-password" required>
@@ -56,28 +57,39 @@
 </form>
 
 <p><em>Last updated 4 November 2026</em></p>
-<p>It has 87 cards. The back has the word and its recording only, no notes yet. It's its own deck in Anki, apart from the main one: if Anki asks to import the deck's options, say yes (5 new cards a day).</p>
+<p>It has 87 cards. The back has the word and its recording only, no notes yet.</p>
+<h2>With notes</h2>
+<p class="download"><b><a href="#" class="get-deck" data-file="Eastern_and_Central_Arrernte_pronunciation_85cards_2026-11-17_2.apkg.enc">Download the deck (.apkg)</a></b> <em>(password protected)</em></p>
+
+<p><em>Last updated 17 November 2026</em></p>
+<p>It has 85 cards, in an order that follows the main deck as it is now. The back of each card has the word and its recording, plus notes from the dictionary (<em>Eastern and Central Arrernte to English Dictionary</em>) and <em>A Learner's Guide to Eastern and Central Arrernte</em>: a short note, with more behind a link.</p>
+<hr />
+<p>Both are the same deck in Anki, apart from the main one, so use one or the other. If Anki asks to import the deck's options, say yes (5 new cards a day).</p>
 <p>Please don't share this page or the password.</p>
 </main>
 <script>
 // The deck is locked (PBKDF2-SHA256 -> AES-256-GCM, made by the Arrernte project's
 // scripts/encrypt_deck.py): "ECA1" | iterations (4 bytes) | salt (16) | iv (12) | ciphertext.
-// Unlocked here, in the browser.
-const link = document.getElementById("get-deck");
+// Unlocked here, in the browser. With more than one deck on the page, the password box moves
+// under the link clicked and unlocks that link's deck.
+const links = document.querySelectorAll(".get-deck");
 const form = document.getElementById("unlock");
 const msg = document.getElementById("msg");
-link.addEventListener("click", e => {
+let file = links[0].dataset.file;
+links.forEach(link => link.addEventListener("click", e => {
   e.preventDefault();
+  if (link.dataset.file !== file) msg.textContent = "";
+  file = link.dataset.file;
+  link.closest("p").after(form);
   form.hidden = false;
   document.getElementById("pw").focus();
-});
+}));
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const button = form.querySelector("button");
   button.disabled = true;
   msg.textContent = "Unlocking...";
   try {
-    const file = link.dataset.file;
     const res = await fetch(file, { cache: "no-store" });
     if (!res.ok) throw new Error("download");
     const blob = new Uint8Array(await res.arrayBuffer());
