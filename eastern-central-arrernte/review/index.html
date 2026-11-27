@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Eastern and Central Arrernte Flashcards</title>
+<!-- Written by scripts/linguist_page.py (Arrernte repo). Everything shown is in deck.enc, locked;
+     the key is the part of the link after the #, which never reaches the server. -->
+<style>
+  :root {
+    --bg: #0d1117; --panel: #151b23; --text: #f0f6fc; --muted: #9198a1;
+    --border: #3d444d; --link: #4493f8; --new: #f2cc60; --hit: #1f6feb33;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.8em; font-weight: 600; margin: 0 0 12px; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
+  p, li { max-width: 52em; }
+  .muted { color: var(--muted); }
+  a, .go { color: var(--link); text-decoration: none; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; }
+  .go:hover { text-decoration: underline; }
+  #status { margin: 40px 0; color: var(--muted); }
+  .tools { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--border);
+           display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  input[type=search] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border);
+                       border-radius: 6px; padding: 5px 10px; width: 22em; max-width: 100%; }
+  label { color: var(--muted); white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.85em; padding: 8px; border-bottom: 1px solid var(--border); }
+  td { vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  tr.hit td { background: var(--hit); }
+  .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .arr { font-size: 1.15em; font-weight: 600; }
+  .play { font: inherit; font-size: 0.8em; color: var(--text); background: var(--panel); border: 1px solid var(--border);
+          border-radius: 50%; width: 2em; height: 2em; cursor: pointer; vertical-align: middle; margin: 2px 6px 0 0; }
+  .play.playing { border-color: var(--link); color: var(--link); }
+  .small { font-size: 0.85em; color: var(--muted); }
+  .newitem { color: var(--new); font-weight: 600; }
+  .cut b { color: var(--new); }
+  .word { margin-bottom: 6px; }
+  .word .arr { font-size: 1em; }
+  .piece { padding-left: 1.2em; text-indent: -0.6em; font-size: 0.92em; }
+  .piece .lab { font-weight: 600; }
+  .piece .this { color: var(--new); font-weight: 600; }
+  .pdef { color: var(--muted); }
+  td.words { min-width: 18em; }
+  .tag { display: inline-block; font-size: 0.8em; border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; color: var(--muted); }
+  .tag.check { color: #ff7b72; border-color: #ff7b72; }
+  @media (max-width: 900px) {
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+    td { border: 0; padding: 4px 0; }
+    td[data-h]::before { content: attr(data-h); display: block; font-size: 0.8em; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Eastern and Central Arrernte Flashcards</h1>
+<div id="status">Opening…</div>
+<div id="page" hidden>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search Arrernte, English or definitions" aria-label="Search">
+    <span class="small" id="shown"></span>
+  </div>
+  <table>
+    <thead><tr>
+      <th>Card</th><th>Front</th><th>Back</th><th>Words, with the card that taught each piece</th>
+      <th>English (not on the card)</th><th class="src">Sources</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+</main>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  const fail = (msg) => { status.textContent = msg; };
+  const keyText = location.hash.slice(1);
+  if (!keyText) return fail("This page opens only from its full link. Please use the link exactly as it was sent to you.");
+  let data;
+  try {
+    const raw = Uint8Array.from(atob(keyText.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const res = await fetch("deck.enc", { cache: "no-store" });
+    if (!res.ok) throw new Error("fetch");
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(4, 16) }, key, buf.slice(16));
+    data = JSON.parse(new TextDecoder().decode(plain));
+  } catch (e) {
+    return fail("This link doesn't open the page. Please check that the whole link was copied, including everything after the #.");
+  }
+
+  const urls = {};
+  const clip = (name) => urls[name] || (urls[name] = URL.createObjectURL(new Blob(
+    [Uint8Array.from(atob(data.clips[name]), c => c.charCodeAt(0))], { type: "audio/mpeg" })));
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const playBtn = (name, title) => `<button class="play" data-clip="${esc(name)}" title="${esc(title)}" aria-label="${esc(title)}">&#9654;</button>`;
+  const cardLink = (n, self) => n == null ? "not taught" : (n === self ? "this card" : `<button class="go" data-go="${n}">${n}</button>`);
+
+  const rows = data.cards.map(c => {
+    const front = `<div class="arr">${esc(c.front)}</div>
+      <div class="small">${c.type}${c.i1 === "CHECK" ? ' <span class="tag check">more than one new item</span>' : c.type === "sentence" ? " · i+1" : ""}</div>`;
+    let audio = c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("");
+    if (c.alt_audio) audio += playBtn(c.alt_audio, "another speaker") + '<span class="small">another speaker</span>';
+    if (c.word_audio) audio += '<span class="small">no recording of this sentence; the new word: </span>' + playBtn(c.word_audio, "the new word");
+    const back = `<div><span class="newitem">${esc(c.label)}</span>: ${esc(c.definition)}</div>
+      ${c.cuts.length ? `<div class="cut">${c.cuts.map(x => esc(x).replace(/\[(.*?)\]/g, "<b>$1</b>")).join(" &ensp; ")}</div>` : ""}
+      ${c.note ? `<div class="small">${esc(c.note)}</div>` : ""}
+      <div>${audio}</div>`;
+    const piece = (p) => `<div class="piece">${p.or ? '<span class="small">or </span>' : ""}<span class="${p.n === c.n ? "this" : "lab"}">${esc(p.label)}</span>${p.def ? `<span class="pdef">: ${esc(p.def)}</span>` : ""} [${cardLink(p.n, c.n)}]</div>`;
+    let words = c.words.map(([w, ps]) => `<div class="word"><span class="arr">${esc(w)}</span>${ps.map(piece).join("")}</div>`).join("");
+    if (c.points.length) words += `<div class="word"><span class="small">the whole sentence</span>${c.points.map(p => piece({ ...p, def: "" })).join("")}</div>`;
+    const src = `<div><span class="small">Sentence${c.type === "word card" ? " (word)" : ""}:</span> ${esc(c.source)}${c.ref ? ", " + esc(c.ref) : ""}</div>
+      <div><span class="small">Definition:</span> ${esc(c.defsource)}</div>`;
+    const tr = document.createElement("tr");
+    tr.id = "card-" + c.n;
+    tr.innerHTML = `<td class="num" data-h="">${c.n}</td><td data-h="Front">${front}</td><td data-h="Back">${back}</td>
+      <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td data-h="English">${esc(c.english)}${c.gloss ? `<div class="small" style="margin-top:6px">Guide gloss: ${esc(c.gloss)}</div>` : ""}</td><td class="src" data-h="Sources">${src}</td>`;
+    tr.dataset.text = [c.front, c.english, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
+    return tr;
+  });
+  const tbody = document.getElementById("rows");
+  rows.forEach(r => tbody.appendChild(r));
+
+  let playing = null;
+  const player = new Audio();
+  player.onended = () => playing && playing.classList.remove("playing");
+  document.addEventListener("click", (e) => {
+    const p = e.target.closest(".play");
+    if (p) {
+      if (playing) playing.classList.remove("playing");
+      player.src = clip(p.dataset.clip); player.play(); playing = p; p.classList.add("playing");
+      return;
+    }
+    const g = e.target.closest(".go");
+    if (g) {   // scroll without touching location.hash: the key lives there
+      const row = document.getElementById("card-" + g.dataset.go);
+      document.getElementById("q").value = ""; filter();
+      document.querySelectorAll("tr.hit").forEach(r => r.classList.remove("hit"));
+      row.classList.add("hit");
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+  const q = document.getElementById("q");
+  function filter() {
+    const t = q.value.trim().toLowerCase();
+    let n = 0;
+    rows.forEach(r => { const show = !t || r.dataset.text.includes(t); r.hidden = !show; n += show; });
+    document.getElementById("shown").textContent = t ? `${n} of ${rows.length} cards` : "";
+  }
+  q.addEventListener("input", filter);
+
+  status.hidden = true;
+  document.getElementById("page").hidden = false;
+})();
+</script>
+</body>
+</html>
