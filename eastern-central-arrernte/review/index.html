@@ -65,12 +65,16 @@
   #anki-backonly { font-size: 0.9em; }
   #anki-backonly[aria-pressed="true"] { background: #ffffff1f; }
   #anki-card { flex: 1; overflow: auto; margin: 0 8px; border-radius: 12px; border: 1px solid #333; background: #1e1e1e; }
-  #anki-seek { display: block; width: calc(100% - 32px); margin: 14px 16px 4px; accent-color: #8fb4ff; }
+  .anki-seekrow { display: flex; align-items: center; gap: 10px; margin: 12px 16px 4px; font-size: 0.9em; }
+  #anki-seek { flex: 1; accent-color: #8fb4ff; }
   .anki-bar { display: flex; align-items: center; padding: 0 0 8px; }
-  .anki-bar button { width: 48px; height: 48px; font-size: 2em; line-height: 1; color: #8fb4ff; background: none; border: 0; cursor: pointer; border-radius: 24px; }
-  .anki-bar button:hover:not(:disabled) { background: #ffffff14; }
-  .anki-bar button:disabled { color: #5a5a5a; cursor: default; }
-  #anki-title { flex: 1; text-align: center; }
+  #anki-prev, #anki-next { width: 48px; height: 48px; font-size: 2em; line-height: 1; color: #8fb4ff; background: none; border: 0; cursor: pointer; border-radius: 24px; }
+  #anki-prev:hover:not(:disabled), #anki-next:hover:not(:disabled) { background: #ffffff14; }
+  #anki-prev:disabled, #anki-next:disabled { color: #5a5a5a; cursor: default; }
+  #anki-flip { flex: 1; max-width: 280px; margin: 0 auto; height: 44px; border-radius: 22px; font: inherit; font-size: 1em;
+               color: #e6e1e5; background: #ffffff1a; border: 0; cursor: pointer; }
+  #anki-flip:hover:not(:disabled) { background: #ffffff29; }
+  #anki-flip[hidden] { visibility: hidden; display: block; }
   @media (max-width: 600px) { #anki { padding: 0; } .anki-win { height: 100%; max-width: none; border: 0; border-radius: 0; } }
   @media (max-width: 900px) {
     thead { display: none; }
@@ -107,10 +111,10 @@
       <button id="anki-backonly" aria-pressed="false" title="Back side only (B)">Front and back</button>
     </div>
     <div id="anki-card"></div>
-    <input type="range" id="anki-seek" min="1" step="1" aria-label="Card">
+    <div class="anki-seekrow"><input type="range" id="anki-seek" min="1" step="1" aria-label="Card"><span id="anki-title"></span></div>
     <div class="anki-bar">
       <button id="anki-prev" aria-label="Back (left arrow)">&#8249;</button>
-      <span id="anki-title"></span>
+      <button id="anki-flip">Show answer</button>
       <button id="anki-next" aria-label="Next (right arrow)">&#8250;</button>
     </div>
   </div>
@@ -243,6 +247,9 @@
       .alt a { cursor: pointer; }</style>
       <div class="card nightMode night_mode">${back ? c.anki.back : c.anki.front}</div>`;
     document.getElementById("anki-title").textContent = `${index + 1}/${data.cards.length}`;
+    const flip = document.getElementById("anki-flip");   // kept (the deck owner): shows what's going on
+    flip.textContent = onBack ? "Hide answer" : "Show answer";
+    flip.hidden = backOnly;
     seek.value = index + 1;
     document.getElementById("anki-prev").disabled = !(index !== 0 || (onBack && !backOnly));
     document.getElementById("anki-next").disabled = !(index !== data.cards.length - 1 || !onBack);
@@ -259,7 +266,7 @@
     index = data.cards.findIndex(c => c.n === n);
     anki.hidden = false;
     showCard();
-    document.getElementById("anki-next").focus();
+    document.getElementById("anki-flip").focus();
   }
   function closeAnki() { anki.hidden = true; player.onended = null; player.pause(); }
   function next() {
@@ -281,13 +288,14 @@
   document.getElementById("anki-prev").onclick = back;
   document.getElementById("anki-next").onclick = next;
   document.getElementById("anki-backonly").onclick = toggleBackOnly;
+  document.getElementById("anki-flip").onclick = () => render(!onBack);
   document.getElementById("anki-close").onclick = closeAnki;
   anki.addEventListener("click", (e) => { if (e.target === anki) closeAnki(); });
   document.addEventListener("keydown", (e) => {   // AnkiDroid's previewer keys, plus Esc to close
     if (anki.hidden || e.target === seek || e.ctrlKey || e.altKey || e.metaKey) return;
     const k = e.key.toLowerCase();
     if (e.key === "Escape") closeAnki();
-    else if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); back(); }
     else if (k === "r") playAll(sideClips());
     else if (k === "b") toggleBackOnly();
