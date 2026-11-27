@@ -64,13 +64,13 @@
 <div id="status">Opening…</div>
 <div id="page" hidden>
   <div class="tools">
-    <input type="search" id="q" placeholder="Search Arrernte, English or definitions" aria-label="Search">
+    <input type="search" id="q" placeholder="Search Arrernte or definitions" aria-label="Search">
     <span class="small" id="shown"></span>
   </div>
   <table>
     <thead><tr>
       <th>Card</th><th>Front</th><th>Back</th><th>Words, with the card that taught each piece</th>
-      <th>English (not on the card)</th><th class="src">Sources</th>
+      <th class="src">Sources</th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
@@ -120,8 +120,8 @@
     const tr = document.createElement("tr");
     tr.id = "card-" + c.n;
     tr.innerHTML = `<td class="num" data-h="">${c.n}</td><td data-h="Front">${front}</td><td data-h="Back">${back}</td>
-      <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td data-h="English">${esc(c.english)}${c.gloss ? `<div class="small" style="margin-top:6px">Guide gloss: ${esc(c.gloss)}</div>` : ""}</td><td class="src" data-h="Sources">${src}</td>`;
-    tr.dataset.text = [c.front, c.english, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
+      <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td class="src" data-h="Sources">${src}</td>`;
+    tr.dataset.text = [c.front, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
     return tr;
   });
   const tbody = document.getElementById("rows");
