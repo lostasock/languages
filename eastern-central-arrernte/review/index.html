@@ -42,6 +42,7 @@
           border-radius: 50%; width: 2em; height: 2em; cursor: pointer; vertical-align: middle; margin: 2px 6px 0 0; }
   .play.playing { border-color: var(--link); color: var(--link); }
   .small { font-size: 0.85em; color: var(--muted); }
+  .alt .play { opacity: 0.7; }
   .newitem { color: var(--new); font-weight: 600; }
   .cut b { color: var(--new); }
   .word { margin-bottom: 6px; }
@@ -154,13 +155,14 @@
     const front = `<div class="arr">${esc(c.front)}</div>`;
     // only a warning, if a card ever has more than one new item (none do); the rest goes in the email
     const kind = c.i1 === "CHECK" ? '<div><span class="tag check">more than one new item</span></div>' : "";
-    let audio = c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("");
-    if (c.alt_audio) audio += playBtn(c.alt_audio, "another speaker") + '<span class="small">another speaker</span>';
-    if (c.word_audio) audio += '<span class="small">no recording of this sentence; the new word: </span>' + playBtn(c.word_audio, "the new word");
+    // one line each; the other speaker is the card's "alternate audio" link, which Anki doesn't play by itself
+    let audio = c.audio.length ? `<div>${c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("")}</div>` : "";
+    if (c.alt_audio) audio += `<div class="alt">${playBtn(c.alt_audio, "alternate audio")}<span class="small">alternate audio (another speaker): doesn't play by itself</span></div>`;
+    if (c.word_audio) audio += `<div><span class="small">no recording of this sentence; the new word: </span>${playBtn(c.word_audio, "the new word")}</div>`;
     const back = `<div><span class="newitem">${esc(c.label)}</span>: ${esc(c.definition)}</div>
       ${c.cuts.length ? `<div class="cut">${c.cuts.map(x => esc(x).replace(/\[(.*?)\]/g, "<b>$1</b>")).join(" &ensp; ")}</div>` : ""}
       ${c.note ? `<div class="small">${esc(c.note)}</div>` : ""}
-      <div>${audio}</div>`;
+      ${audio}`;
     const piece = (p) => `<div class="piece">${p.or ? '<span class="small">or </span>' : ""}<span class="${p.n === c.n ? "this" : "lab"}">${esc(p.label)}</span>${p.def ? `<span class="pdef">: ${esc(p.def)}</span>` : ""} [${cardLink(p.n, c.n)}]</div>`;
     let words = c.words.map(([w, ps]) => `<div class="word"><span class="arr">${esc(w)}</span>${ps.map(piece).join("")}</div>`).join("");
     if (c.points.length) words += `<div class="word"><span class="small">the whole sentence</span>${c.points.map(p => piece({ ...p, def: "" })).join("")}</div>`;
