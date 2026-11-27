@@ -11,7 +11,7 @@
 <style>
   :root {
     --bg: #0d1117; --panel: #151b23; --text: #f0f6fc; --muted: #9198a1;
-    --border: #3d444d; --link: #4493f8; --new: #f2cc60; --hit: #1f6feb33; --oncard: #1f6feb26; --oncard-hit: #1f6feb4d; --oncard-key: #1f6feb80;
+    --border: #3d444d; --link: #4493f8; --new: #f2cc60; --hit: #1f6feb33; --oncard: #1f6feb26; --oncard-hit: #1f6feb4d;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -35,7 +35,10 @@
   .oncard { background: var(--oncard); }
   tr.hit td { background: var(--hit); }
   tr.hit td.oncard { background: var(--oncard-hit); }
-  .key { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; background: var(--oncard-key); vertical-align: -0.1em; margin-right: 4px; }
+  /* the eye: Material "visibility", the icon AnkiDroid's card browser uses for Preview (ic_remove_red_eye_white) */
+  .eye { width: 1.25em; height: 1.25em; fill: currentColor; vertical-align: -0.3em; margin-right: 6px; }
+  .ankibtn.eyeonly { padding: 3px 6px; line-height: 0; }
+  .ankibtn.eyeonly .eye { margin: 0; vertical-align: 0; }
   .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .arr { font-size: 1.15em; font-weight: 600; }
   .play { font: inherit; font-size: 0.8em; color: var(--text); background: var(--panel); border: 1px solid var(--border);
@@ -97,8 +100,7 @@
 <div id="page" hidden>
   <div class="tools">
     <input type="search" id="q" placeholder="Search Arrernte or definitions" aria-label="Search">
-    <button class="ankibtn" data-anki="1" style="margin:0">Go through the deck as in Anki</button>
-    <span class="small"><span class="key"></span>on the flashcard</span>
+    <button class="ankibtn" data-anki="1" style="margin:0"><svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z"/></svg>Show Anki Previewer</button>
     <span class="small" id="shown"></span>
   </div>
   <table>
@@ -157,7 +159,7 @@
     const kind = c.i1 === "CHECK" ? '<div><span class="tag check">more than one new item</span></div>' : "";
     // one line each; the other speaker is the card's "alternate audio" link, which Anki doesn't play by itself
     let audio = c.audio.length ? `<div>${c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("")}</div>` : "";
-    if (c.alt_audio) audio += `<div class="alt">${playBtn(c.alt_audio, "alternate audio")}<span class="small">alternate audio (another speaker): doesn't play by itself</span></div>`;
+    if (c.alt_audio) audio += `<div class="alt" title="Another speaker. Anki doesn't play this by itself.">${playBtn(c.alt_audio, "alternate audio")}<span class="small">alternate audio</span></div>`;
     if (c.word_audio) audio += `<div><span class="small">no recording of this sentence; the new word: </span>${playBtn(c.word_audio, "the new word")}</div>`;
     const back = `<div><span class="newitem">${esc(c.label)}</span>: ${esc(c.definition)}</div>
       ${c.cuts.length ? `<div class="cut">${c.cuts.map(x => esc(x).replace(/\[(.*?)\]/g, "<b>$1</b>")).join(" &ensp; ")}</div>` : ""}
@@ -170,7 +172,7 @@
       <div><span class="small">Definition:</span> ${esc(c.defsource)}</div>`;
     const tr = document.createElement("tr");
     tr.id = "card-" + c.n;
-    tr.innerHTML = `<td class="num" data-h="">${c.n}${kind || "<br>"}<button class="ankibtn" data-anki="${c.n}" title="See this card as Anki shows it">Anki</button></td><td class="oncard" data-h="Front">${front}</td><td class="oncard" data-h="Back">${back}</td>
+    tr.innerHTML = `<td class="num" data-h="">${c.n}${kind || "<br>"}<button class="ankibtn eyeonly" data-anki="${c.n}" title="Preview this card as Anki shows it" aria-label="Preview card ${c.n}"><svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z"/></svg></button></td><td class="oncard" data-h="Front">${front}</td><td class="oncard" data-h="Back">${back}</td>
       <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td class="src" data-h="Sources">${src}</td>`;
     tr.dataset.text = [c.front, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
     return tr;
