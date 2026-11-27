@@ -152,7 +152,8 @@
 
   const rows = data.cards.map(c => {
     const front = `<div class="arr">${esc(c.front)}</div>`;
-    const kind = `<div class="small">${c.type}${c.i1 === "CHECK" ? ' <span class="tag check">more than one new item</span>' : c.type === "sentence" ? " · i+1" : ""}</div>`;
+    // only a warning, if a card ever has more than one new item (none do); the rest goes in the email
+    const kind = c.i1 === "CHECK" ? '<div><span class="tag check">more than one new item</span></div>' : "";
     let audio = c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("");
     if (c.alt_audio) audio += playBtn(c.alt_audio, "another speaker") + '<span class="small">another speaker</span>';
     if (c.word_audio) audio += '<span class="small">no recording of this sentence; the new word: </span>' + playBtn(c.word_audio, "the new word");
@@ -167,7 +168,7 @@
       <div><span class="small">Definition:</span> ${esc(c.defsource)}</div>`;
     const tr = document.createElement("tr");
     tr.id = "card-" + c.n;
-    tr.innerHTML = `<td class="num" data-h="">${c.n}${kind}<button class="ankibtn" data-anki="${c.n}" title="See this card as Anki shows it">Anki</button></td><td class="oncard" data-h="Front">${front}</td><td class="oncard" data-h="Back">${back}</td>
+    tr.innerHTML = `<td class="num" data-h="">${c.n}${kind || "<br>"}<button class="ankibtn" data-anki="${c.n}" title="See this card as Anki shows it">Anki</button></td><td class="oncard" data-h="Front">${front}</td><td class="oncard" data-h="Back">${back}</td>
       <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td class="src" data-h="Sources">${src}</td>`;
     tr.dataset.text = [c.front, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
     return tr;
