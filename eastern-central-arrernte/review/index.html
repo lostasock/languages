@@ -11,7 +11,7 @@
 <style>
   :root {
     --bg: #0d1117; --panel: #151b23; --text: #f0f6fc; --muted: #9198a1;
-    --border: #3d444d; --link: #4493f8; --new: #f2cc60; --hit: #1f6feb33;
+    --border: #3d444d; --link: #4493f8; --new: #f2cc60; --hit: #1f6feb33; --oncard: #1f6feb26; --oncard-hit: #1f6feb4d; --oncard-key: #1f6feb80;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -31,7 +31,11 @@
   table { border-collapse: collapse; width: 100%; margin-top: 8px; }
   th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.85em; padding: 8px; border-bottom: 1px solid var(--border); }
   td { vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  /* blue: the columns that are on the flashcard (the deck owner, 2026-11-28) */
+  .oncard { background: var(--oncard); }
   tr.hit td { background: var(--hit); }
+  tr.hit td.oncard { background: var(--oncard-hit); }
+  .key { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; background: var(--oncard-key); vertical-align: -0.1em; margin-right: 4px; }
   .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .arr { font-size: 1.15em; font-weight: 600; }
   .play { font: inherit; font-size: 0.8em; color: var(--text); background: var(--panel); border: 1px solid var(--border);
@@ -93,11 +97,12 @@
   <div class="tools">
     <input type="search" id="q" placeholder="Search Arrernte or definitions" aria-label="Search">
     <button class="ankibtn" data-anki="1" style="margin:0">Go through the deck as in Anki</button>
+    <span class="small"><span class="key"></span>on the flashcard</span>
     <span class="small" id="shown"></span>
   </div>
   <table>
     <thead><tr>
-      <th>Card</th><th>Front</th><th>Back</th><th>Words, with the card that taught each piece</th>
+      <th>Card</th><th class="oncard">Front</th><th class="oncard">Back</th><th>Words, with the card that taught each piece</th>
       <th class="src">Sources</th>
     </tr></thead>
     <tbody id="rows"></tbody>
@@ -146,8 +151,8 @@
   const cardLink = (n, self) => n == null ? "not taught" : (n === self ? "this card" : `<button class="go" data-go="${n}">${n}</button>`);
 
   const rows = data.cards.map(c => {
-    const front = `<div class="arr">${esc(c.front)}</div>
-      <div class="small">${c.type}${c.i1 === "CHECK" ? ' <span class="tag check">more than one new item</span>' : c.type === "sentence" ? " · i+1" : ""}</div>`;
+    const front = `<div class="arr">${esc(c.front)}</div>`;
+    const kind = `<div class="small">${c.type}${c.i1 === "CHECK" ? ' <span class="tag check">more than one new item</span>' : c.type === "sentence" ? " · i+1" : ""}</div>`;
     let audio = c.audio.map((a, i) => playBtn(a, c.audio.length > 1 ? `recording ${i + 1}` : "recording")).join("");
     if (c.alt_audio) audio += playBtn(c.alt_audio, "another speaker") + '<span class="small">another speaker</span>';
     if (c.word_audio) audio += '<span class="small">no recording of this sentence; the new word: </span>' + playBtn(c.word_audio, "the new word");
@@ -162,7 +167,7 @@
       <div><span class="small">Definition:</span> ${esc(c.defsource)}</div>`;
     const tr = document.createElement("tr");
     tr.id = "card-" + c.n;
-    tr.innerHTML = `<td class="num" data-h="">${c.n}<br><button class="ankibtn" data-anki="${c.n}" title="See this card as Anki shows it">Anki</button></td><td data-h="Front">${front}</td><td data-h="Back">${back}</td>
+    tr.innerHTML = `<td class="num" data-h="">${c.n}${kind}<button class="ankibtn" data-anki="${c.n}" title="See this card as Anki shows it">Anki</button></td><td class="oncard" data-h="Front">${front}</td><td class="oncard" data-h="Back">${back}</td>
       <td class="words" data-h="${c.words.length ? "Words" : ""}">${words}</td><td class="src" data-h="Sources">${src}</td>`;
     tr.dataset.text = [c.front, c.label, c.definition, c.words.map(w => w[0]).join(" ")].join(" ").toLowerCase();
     return tr;
