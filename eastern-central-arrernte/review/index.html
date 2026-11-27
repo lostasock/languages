@@ -51,19 +51,26 @@
   .tag.check { color: #ff7b72; border-color: #ff7b72; }
   .ankibtn { font: inherit; font-size: 0.8em; color: var(--link); background: var(--panel); border: 1px solid var(--border);
              border-radius: 6px; padding: 2px 8px; cursor: pointer; margin-top: 6px; }
+  /* The card viewer, laid out as AnkiDroid's previewer (Anki-Android, res/layout/fragment_previewer.xml):
+     toolbar (up arrow; back side only), the card in a card view 8dp in from the sides, a slider,
+     then a chevron, the position (421/732) and a chevron. */
   #anki { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; }
   #anki[hidden] { display: none; }
-  .anki-win { width: 100%; max-width: 760px; height: min(640px, 100%); display: flex; flex-direction: column;
-              background: #2c2c2c; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .anki-top { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #2c2c2c; color: #eee; font-size: 1.05em; }
-  .anki-top button { font: inherit; font-size: 1.4em; line-height: 1; color: #eee; background: none; border: 0; cursor: pointer; padding: 0 4px; }
-  #anki-card { flex: 1; overflow: auto; background: #1e1e1e; }
-  .anki-slider { display: flex; align-items: center; gap: 10px; padding: 8px 14px 0; background: #2c2c2c; color: #bbb; font-size: 0.85em; }
-  .anki-slider input { flex: 1; accent-color: #8fb4ff; }
-  .anki-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px 14px; background: #2c2c2c; }
-  .anki-bar .round { width: 48px; height: 48px; border-radius: 50%; font-size: 1.3em; color: #eee; background: #454545; border: 0; cursor: pointer; }
-  .anki-bar .round:disabled { opacity: 0.35; cursor: default; }
-  #anki-flip { flex: 1; max-width: 260px; height: 48px; border-radius: 24px; font: inherit; color: #eee; background: #454545; border: 0; cursor: pointer; }
+  .anki-win { width: 100%; max-width: 760px; height: min(680px, 100%); display: flex; flex-direction: column;
+              background: #141414; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; color: #e6e1e5; }
+  .anki-top { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; }
+  .anki-top button { font: inherit; color: #e6e1e5; background: none; border: 0; cursor: pointer; padding: 8px 10px; border-radius: 20px; }
+  .anki-top button:hover { background: #ffffff14; }
+  #anki-close { font-size: 1.5em; line-height: 1; }
+  #anki-backonly { font-size: 0.9em; }
+  #anki-backonly[aria-pressed="true"] { background: #ffffff1f; }
+  #anki-card { flex: 1; overflow: auto; margin: 0 8px; border-radius: 12px; border: 1px solid #333; background: #1e1e1e; }
+  #anki-seek { display: block; width: calc(100% - 32px); margin: 14px 16px 4px; accent-color: #8fb4ff; }
+  .anki-bar { display: flex; align-items: center; padding: 0 0 8px; }
+  .anki-bar button { width: 48px; height: 48px; font-size: 2em; line-height: 1; color: #8fb4ff; background: none; border: 0; cursor: pointer; border-radius: 24px; }
+  .anki-bar button:hover:not(:disabled) { background: #ffffff14; }
+  .anki-bar button:disabled { color: #5a5a5a; cursor: default; }
+  #anki-title { flex: 1; text-align: center; }
   @media (max-width: 600px) { #anki { padding: 0; } .anki-win { height: 100%; max-width: none; border: 0; border-radius: 0; } }
   @media (max-width: 900px) {
     thead { display: none; }
@@ -95,13 +102,16 @@
 </main>
 <div id="anki" hidden role="dialog" aria-label="The card as Anki shows it">
   <div class="anki-win">
-    <div class="anki-top"><button id="anki-close" aria-label="Close">&larr;</button><span>Preview</span></div>
+    <div class="anki-top">
+      <button id="anki-close" aria-label="Back">&larr;</button>
+      <button id="anki-backonly" aria-pressed="false" title="Back side only (B)">Front and back</button>
+    </div>
     <div id="anki-card"></div>
-    <div class="anki-slider"><input type="range" id="anki-seek" min="1" step="1" aria-label="Card"><span id="anki-title"></span></div>
+    <input type="range" id="anki-seek" min="1" step="1" aria-label="Card">
     <div class="anki-bar">
-      <button class="round" id="anki-prev" aria-label="Previous card">&#8249;</button>
-      <button id="anki-flip">Show answer</button>
-      <button class="round" id="anki-next" aria-label="Next">&#8250;</button>
+      <button id="anki-prev" aria-label="Back (left arrow)">&#8249;</button>
+      <span id="anki-title"></span>
+      <button id="anki-next" aria-label="Next (right arrow)">&#8250;</button>
     </div>
   </div>
 </div>
@@ -163,6 +173,7 @@
     const p = e.target.closest(".play");
     if (p) {
       if (playing) playing.classList.remove("playing");
+      player.onended = () => p.classList.remove("playing");
       player.src = clip(p.dataset.clip); player.play().catch(() => {}); playing = p; p.classList.add("playing");
       return;
     }
@@ -201,9 +212,28 @@
   const anki = document.getElementById("anki");
   const byNum = {};
   data.cards.forEach(c => { byNum[c.n] = c; });
-  let current = 1, onBack = false;
-  function showSide(back) {
-    const c = byNum[current];
+  // What the buttons do, as in AnkiDroid's PreviewerViewModel.kt: next shows the answer, then the
+  // next card's question; back shows the previous card's question (on the first card it hides the
+  // answer); the slider jumps when let go; "back side only" shows every card's answer straight away.
+  let index = 0, onBack = false, backOnly = false;
+  const seek = document.getElementById("anki-seek");
+  seek.max = data.cards.length;
+  function sideClips() {
+    return [...shadow.querySelectorAll(".anki-play")].map(p => p.dataset.clip);
+  }
+  function playAll(names) {   // Anki plays every recording on the side, one after another
+    player.onended = null;
+    player.pause();
+    const go = (k) => {
+      if (k >= names.length) return;
+      player.src = clip(names[k]);
+      player.onended = () => go(k + 1);
+      player.play().catch(() => {});
+    };
+    go(0);
+  }
+  function render(back) {
+    const c = data.cards[index];
     onBack = back;
     shadow.innerHTML = `<style>${deckCss}
       .card { min-height: 100%; padding: 20px 16px; box-sizing: border-box; }
@@ -212,45 +242,55 @@
                    background: #555; color: #fff; font-size: 15px; margin: 8px 4px 0; cursor: pointer; }
       .alt a { cursor: pointer; }</style>
       <div class="card nightMode night_mode">${back ? c.anki.back : c.anki.front}</div>`;
-    const i = data.cards.indexOf(c);
-    document.getElementById("anki-title").textContent = `${c.n} / ${data.cards.length}`;
-    document.getElementById("anki-seek").value = i + 1;
-    document.getElementById("anki-flip").textContent = back ? "Hide answer" : "Show answer";
-    document.getElementById("anki-prev").disabled = current === data.cards[0].n;
-    document.getElementById("anki-next").disabled = back && current === data.cards[data.cards.length - 1].n;
-    player.pause();
-    if (back) {   // Anki plays the card's recording when the answer is shown
-      const first = shadow.querySelector(".anki-play");
-      if (first) { player.src = clip(first.dataset.clip); player.play().catch(() => {}); }
-    }
+    document.getElementById("anki-title").textContent = `${index + 1}/${data.cards.length}`;
+    seek.value = index + 1;
+    document.getElementById("anki-prev").disabled = !(index !== 0 || (onBack && !backOnly));
+    document.getElementById("anki-next").disabled = !(index !== data.cards.length - 1 || !onBack);
+    playAll(sideClips());
   }
+  const showCard = () => render(backOnly);
   shadow.addEventListener("click", (e) => {
     const p = e.target.closest(".anki-play");
-    if (p) { player.src = clip(p.dataset.clip); player.play().catch(() => {}); return; }
+    if (p) { playAll([p.dataset.clip]); return; }
     const alt = e.target.closest(".alt a");
-    if (alt) { e.preventDefault(); const s = shadow.querySelector(".anki-alt"); if (s) { player.src = clip(s.dataset.clip); player.play().catch(() => {}); } return; }
-    if (!onBack) showSide(true);
+    if (alt) { e.preventDefault(); const a = shadow.querySelector(".anki-alt"); if (a) playAll([a.dataset.clip]); }
   });
-  function openAnki(n) { current = n; anki.hidden = false; showSide(false); document.getElementById("anki-flip").focus(); }
-  function closeAnki() { anki.hidden = true; player.pause(); }
-  function step(d) {
-    const i = data.cards.findIndex(c => c.n === current) + d;
-    if (i >= 0 && i < data.cards.length) { current = data.cards[i].n; showSide(false); }
+  function openAnki(n) {
+    index = data.cards.findIndex(c => c.n === n);
+    anki.hidden = false;
+    showCard();
+    document.getElementById("anki-next").focus();
   }
-  document.getElementById("anki-flip").onclick = () => showSide(!onBack);
-  const seek = document.getElementById("anki-seek");
-  seek.max = data.cards.length;
-  seek.oninput = () => { current = data.cards[seek.value - 1].n; showSide(false); };
-  document.getElementById("anki-prev").onclick = () => step(-1);
-  const next = () => (onBack ? step(1) : showSide(true));   // the answer first, then the next card
+  function closeAnki() { anki.hidden = true; player.onended = null; player.pause(); }
+  function next() {
+    if (!onBack && !backOnly) render(true);
+    else if (index < data.cards.length - 1) { index++; showCard(); }
+  }
+  function back() {
+    if (index > 0) { index--; showCard(); }
+    else if (onBack && !backOnly) render(false);
+  }
+  function toggleBackOnly() {
+    backOnly = !backOnly;
+    const b = document.getElementById("anki-backonly");
+    b.setAttribute("aria-pressed", backOnly);
+    b.textContent = backOnly ? "Back side only" : "Front and back";
+    if (backOnly !== onBack) render(backOnly);
+  }
+  seek.onchange = () => { index = seek.value - 1; showCard(); };
+  document.getElementById("anki-prev").onclick = back;
   document.getElementById("anki-next").onclick = next;
+  document.getElementById("anki-backonly").onclick = toggleBackOnly;
   document.getElementById("anki-close").onclick = closeAnki;
   anki.addEventListener("click", (e) => { if (e.target === anki) closeAnki(); });
-  document.addEventListener("keydown", (e) => {
-    if (anki.hidden || e.target === seek) return;
+  document.addEventListener("keydown", (e) => {   // AnkiDroid's previewer keys, plus Esc to close
+    if (anki.hidden || e.target === seek || e.ctrlKey || e.altKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
     if (e.key === "Escape") closeAnki();
-    else if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); next(); }
-    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); back(); }
+    else if (k === "r") playAll(sideClips());
+    else if (k === "b") toggleBackOnly();
   });
 
   status.hidden = true;
