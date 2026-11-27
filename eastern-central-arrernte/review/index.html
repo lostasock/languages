@@ -159,7 +159,7 @@
     const p = e.target.closest(".play");
     if (p) {
       if (playing) playing.classList.remove("playing");
-      player.src = clip(p.dataset.clip); player.play(); playing = p; p.classList.add("playing");
+      player.src = clip(p.dataset.clip); player.play().catch(() => {}); playing = p; p.classList.add("playing");
       return;
     }
     const a = e.target.closest(".ankibtn");
@@ -212,18 +212,18 @@
     document.getElementById("anki-show").hidden = back;
     document.getElementById("anki-again").hidden = !back;
     document.getElementById("anki-prev").disabled = current === data.cards[0].n;
-    document.getElementById("anki-next").disabled = current === data.cards[data.cards.length - 1].n;
+    document.getElementById("anki-next").disabled = back && current === data.cards[data.cards.length - 1].n;
     player.pause();
     if (back) {   // Anki plays the card's recording when the answer is shown
       const first = shadow.querySelector(".anki-play");
-      if (first) { player.src = clip(first.dataset.clip); player.play(); }
+      if (first) { player.src = clip(first.dataset.clip); player.play().catch(() => {}); }
     }
   }
   shadow.addEventListener("click", (e) => {
     const p = e.target.closest(".anki-play");
-    if (p) { player.src = clip(p.dataset.clip); player.play(); return; }
+    if (p) { player.src = clip(p.dataset.clip); player.play().catch(() => {}); return; }
     const alt = e.target.closest(".alt a");
-    if (alt) { e.preventDefault(); const s = shadow.querySelector(".anki-alt"); if (s) { player.src = clip(s.dataset.clip); player.play(); } return; }
+    if (alt) { e.preventDefault(); const s = shadow.querySelector(".anki-alt"); if (s) { player.src = clip(s.dataset.clip); player.play().catch(() => {}); } return; }
     if (!onBack) showSide(true);
   });
   function openAnki(n) { current = n; anki.hidden = false; showSide(false); document.getElementById("anki-show").focus(); }
@@ -235,14 +235,14 @@
   document.getElementById("anki-show").onclick = () => showSide(true);
   document.getElementById("anki-again").onclick = () => showSide(false);
   document.getElementById("anki-prev").onclick = () => step(-1);
-  document.getElementById("anki-next").onclick = () => step(1);
+  const next = () => (onBack ? step(1) : showSide(true));   // the answer first, then the next card
+  document.getElementById("anki-next").onclick = next;
   document.getElementById("anki-close").onclick = closeAnki;
   anki.addEventListener("click", (e) => { if (e.target === anki) closeAnki(); });
   document.addEventListener("keydown", (e) => {
     if (anki.hidden) return;
     if (e.key === "Escape") closeAnki();
-    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); onBack ? step(1) : showSide(true); }
-    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") step(-1);
   });
 
