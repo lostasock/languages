@@ -64,7 +64,7 @@
   .ankibtn { font: inherit; font-size: 0.8em; color: var(--link); background: var(--panel); border: 1px solid var(--border);
              border-radius: 6px; padding: 2px 8px; cursor: pointer; margin-top: 6px; }
   /* The card viewer, laid out as AnkiDroid's previewer (Anki-Android, res/layout/fragment_previewer.xml):
-     toolbar (up arrow; back side only), the card in a card view 8dp in from the sides, a slider,
+     toolbar (up arrow), the card in a card view 8dp in from the sides, a slider,
      then a chevron, the position (421/732) and a chevron. */
   #anki { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; }
   #anki[hidden] { display: none; }
@@ -74,8 +74,6 @@
   .anki-top button { font: inherit; color: #e6e1e5; background: none; border: 0; cursor: pointer; padding: 8px 10px; border-radius: 20px; }
   .anki-top button:hover { background: #ffffff14; }
   #anki-close { font-size: 1.5em; line-height: 1; }
-  #anki-backonly { font-size: 0.9em; }
-  #anki-backonly[aria-pressed="true"] { background: #ffffff1f; }
   #anki-card { flex: 1; overflow: auto; margin: 0 8px; border-radius: 12px; border: 1px solid #333; background: #1e1e1e; }
   .anki-seekrow { display: flex; align-items: center; gap: 10px; margin: 12px 16px 4px; font-size: 0.9em; }
   #anki-seek { flex: 1; accent-color: #8fb4ff; }
@@ -120,7 +118,6 @@
   <div class="anki-win">
     <div class="anki-top">
       <button id="anki-close" aria-label="Back">&larr;</button>
-      <button id="anki-backonly" aria-pressed="false" title="Back side only (B)">Front and back</button>
     </div>
     <div id="anki-card"></div>
     <div class="anki-seekrow"><input type="range" id="anki-seek" min="1" step="1" aria-label="Card"><span id="anki-title"></span></div>
@@ -232,8 +229,8 @@
   data.cards.forEach(c => { byNum[c.n] = c; });
   // What the buttons do, as in AnkiDroid's PreviewerViewModel.kt: next shows the answer, then the
   // next card's question; back shows the previous card's question (on the first card it hides the
-  // answer); the slider jumps when let go; "back side only" shows every card's answer straight away.
-  let index = 0, onBack = false, backOnly = false;
+  // answer); the slider jumps when let go. AnkiDroid's "back side only" toggle is left out (the deck owner).
+  let index = 0, onBack = false;
   const seek = document.getElementById("anki-seek");
   seek.max = data.cards.length;
   function sideClips() {
@@ -263,13 +260,12 @@
     document.getElementById("anki-title").textContent = `${index + 1}/${data.cards.length}`;
     const flip = document.getElementById("anki-flip");   // kept (the deck owner): shows what's going on
     flip.textContent = onBack ? "Hide answer" : "Show answer";
-    flip.hidden = backOnly;
     seek.value = index + 1;
-    document.getElementById("anki-prev").disabled = !(index !== 0 || (onBack && !backOnly));
+    document.getElementById("anki-prev").disabled = !(index !== 0 || onBack);
     document.getElementById("anki-next").disabled = !(index !== data.cards.length - 1 || !onBack);
     playAll(sideClips());
   }
-  const showCard = () => render(backOnly);
+  const showCard = () => render(false);
   shadow.addEventListener("click", (e) => {
     const p = e.target.closest(".anki-play");
     if (p) { playAll([p.dataset.clip]); return; }
@@ -284,24 +280,16 @@
   }
   function closeAnki() { anki.hidden = true; player.onended = null; player.pause(); }
   function next() {
-    if (!onBack && !backOnly) render(true);
+    if (!onBack) render(true);
     else if (index < data.cards.length - 1) { index++; showCard(); }
   }
   function back() {
     if (index > 0) { index--; showCard(); }
-    else if (onBack && !backOnly) render(false);
-  }
-  function toggleBackOnly() {
-    backOnly = !backOnly;
-    const b = document.getElementById("anki-backonly");
-    b.setAttribute("aria-pressed", backOnly);
-    b.textContent = backOnly ? "Back side only" : "Front and back";
-    if (backOnly !== onBack) render(backOnly);
+    else if (onBack) render(false);
   }
   seek.onchange = () => { index = seek.value - 1; showCard(); };
   document.getElementById("anki-prev").onclick = back;
   document.getElementById("anki-next").onclick = next;
-  document.getElementById("anki-backonly").onclick = toggleBackOnly;
   document.getElementById("anki-flip").onclick = () => render(!onBack);
   document.getElementById("anki-close").onclick = closeAnki;
   anki.addEventListener("click", (e) => { if (e.target === anki) closeAnki(); });
@@ -312,7 +300,6 @@
     else if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); back(); }
     else if (k === "r") playAll(sideClips());
-    else if (k === "b") toggleBackOnly();
   });
 
   const tools = document.querySelector(".tools");
